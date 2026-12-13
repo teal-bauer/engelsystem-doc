@@ -60,12 +60,12 @@ It requires the `oauth2.clients.edit` permission, which is granted to the `Devel
 | Field                       | Description                                                                                         |
 |-----------------------------|-----------------------------------------------------------------------------------------------------|
 | Name                        | Shown to users on the consent screen and in their settings                                          |
-| Client ID                   | Generated when the client is created, shown when editing it                                         |
+| Client ID                   | Enter a unique ID (up to 80 printable ASCII characters without spaces) or leave it blank to generate one. You cannot change the ID later. |
 | Redirect URIs               | One per line. The `redirect_uri` sent by the client must match one of them exactly. If the client does not send one, exactly one redirect URI must be registered |
 | Confidential client         | Confidential clients (for example server side applications) authenticate with a client secret. Public clients (for example mobile or single page apps) have no secret and must use PKCE |
 | Generate a new client secret | Replaces the secret of a confidential client, the old one stops working                            |
 | Active                      | Inactive clients can not be used, existing tokens stop working                                      |
-| Scopes                      | The scopes the client may receive, see [scopes](#scopes-and-user-data)                              |
+| Scopes                      | Select the [scopes](#scopes-and-user-data) the client may receive. Leave the selection empty to share only the user ID (`sub`). |
 | Grant types                 | `authorization_code` and `refresh_token`. The token endpoint only accepts the grant types enabled here |
 | Angel types                 | Limits the client to members of the selected angel types. Leave empty to allow all users            |
 
@@ -73,14 +73,15 @@ For angel types that are not restricted, a membership is sufficient to use the c
 Restricted angel types require a confirmed membership.
 
 A client secret is generated when a confidential client without a secret is saved, or when a new secret is requested.
-It is only shown once on the following page and stored hashed.
+After saving, copy the secret from the warning on the client's edit page.
+It appears only once. The client record stores a hash of the secret.
 
 The active state and the angel type restriction are checked on authorization and on every use of an access or refresh token,
 so removing a user from an angel type or deactivating the client also ends existing access.
 
 ## Endpoints
 
-All paths are relative to the Engelsystem URL.
+All paths are relative to the Engelsystem URL. You can copy the full URLs from the client form.
 
 | Endpoint           | Method      | Description                                           |
 |--------------------|-------------|-------------------------------------------------------|
@@ -90,8 +91,9 @@ All paths are relative to the Engelsystem URL.
 
 When the server is disabled, all endpoints return a 404 error.
 
-Clients authenticate at the token endpoint either with HTTP Basic authentication
-or with `client_id` and `client_secret` in the POST body.
+Confidential clients authenticate at the token endpoint with HTTP Basic authentication
+or by sending `client_id` and `client_secret` in the POST body.
+If the client ID contains a colon, use the POST body because HTTP Basic uses a colon to separate the ID from the secret.
 Public clients only send `client_id`.
 
 PKCE is required for public clients and optional for confidential clients.
@@ -219,9 +221,10 @@ Most applications with generic OAuth2 login support can be configured with these
 ## Users
 
 When an application requests access, users who are not logged in are sent to the login page first.
-They are then shown a consent screen with the application name and the requested data,
-where they can approve or deny the request.
+The consent screen shows the application name and the data the application will receive if the user approves.
+If no scopes are granted, it shows that only the user ID will be shared.
 
-The "Applications" settings page (`/settings/oauth2-applications`) lists the applications that can currently access the account.
+The "Applications" menu entry appears in settings when the OAuth2 server is enabled and at least one client is configured.
+The page (`/settings/oauth2-applications`) lists the applications that can currently access the account.
 Revoking an application invalidates all its access and refresh tokens for that user.
 The application has to request authorization again afterwards.
